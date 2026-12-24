@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Финальная битва</title>
+    <!-- Шрифт для цифр и заголовков -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Ruslan+Display&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- ОСНОВНЫЕ СТИЛИ --- */
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: radial-gradient(circle at center, #1a237e, #000000); /* Глубокий синий фон */
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Анимация снега */
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: #fff;
+            animation: fall linear infinite;
+            z-index: 1;
+            pointer-events: none;
+            text-shadow: 0 0 5px #fff;
+        }
+        @keyframes fall { to { transform: translateY(105vh); } }
+
+        /* Контейнер игры */
+        #game-container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 900px;
+            text-align: center;
+        }
+
+        /* Заголовок и описание */
+        h1 {
+            font-family: 'Ruslan Display', cursive;
+            font-size: 3.5rem;
+            color: #ffd700; /* Золотой */
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            margin-bottom: 10px;
+        }
+
+        .intro-text {
+            font-size: 1.1rem;
+            color: #b3e5fc;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ffd700;
+        }
+
+        /* Игровая зона */
+        #play-area {
+            display: none; /* Скрыто до старта */
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Блок вопроса */
+        .question-box {
+            background: linear-gradient(to bottom, #0d47a1, #1565c0);
+            border: 2px solid #ffd700;
+            border-radius: 50px;
+            padding: 30px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 0 30px rgba(21, 101, 192, 0.5);
+            position: relative;
+        }
+
+        .question-cost {
+            position: absolute;
+            top: -15px;
+            right: 20px;
+            background: #ffd700;
+            color: #000;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        /* Сетка ответов */
+        .answers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .answer-btn {
+            background: linear-gradient(to bottom, #212121, #424242);
+            border: 2px solid #757575;
+            border-radius: 30px;
+            padding: 20px;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            position: relative;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .answer-btn:hover {
+            background: linear-gradient(to bottom, #ffd700, #fbc02d);
+            color: #000;
+            border-color: #fff;
+            transform: scale(1.02);
+        }
+
+        .answer-btn:before {
+            content: "●"; /* Маркер варианта */
+            color: #ffd700;
+            margin-right: 10px;
+        }
+        .answer-btn:hover:before { color: #000; }
+
+        /* Состояния ответа */
+        .correct {
+            background: linear-gradient(to bottom, #2e7d32, #43a047) !important;
+            border-color: #66bb6a !important;
+            color: white !important;
+            animation: pop 0.3s;
+        }
+        
+        .wrong {
+            background: linear-gradient(to bottom, #c62828, #e53935) !important;
+            border-color: #ef5350 !important;
+            color: white !important;
+            animation: shake 0.4s;
+        }
+
+        @keyframes pop { 50% { transform: scale(1.1); } }
+        @keyframes shake { 
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-5px); } 
+            75% { transform: translateX(5px); } 
+        }
+
+        /* Кнопка старта */
+        .start-btn {
+            background: linear-gradient(to bottom, #ffd700, #f57f17);
+            color: #000;
+            border: none;
+            padding: 20px 50px;
+            font-size: 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Ruslan Display', cursive;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            transition: transform 0.2s;
+        }
+        .start-btn:hover { transform: scale(1.05); }
+
+        /* Финальное окно */
+        #win-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        .win-content {
+            background: linear-gradient(135deg, #1a237e, #000);
+            border: 4px solid #ffd700;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 600px;
+            box-shadow: 0 0 50px #ffd700;
+        }
+
+        .win-title {
+            font-family: 'Ruslan Display', cursive;
+            font-size: 3rem;
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+
+        .win-text {
+            font-size: 1.5rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 700px) {
+            .answers-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2.5rem; }
+            .question-box { font-size: 1.2rem; padding: 20px; }
+            .answer-btn { font-size: 1rem; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Снег -->
+    <div id="snow-container"></div>
+
+    <div id="game-container">
+        <!-- Стартовый экран -->
+        <div id="start-screen">
+            <h1>Финальная битва</h1>
+            <div class="intro-text">
+                Каждый уровень — «ставка Кощея». Правильный ответ не «зарабатывает» баллы, а «отбирает» эти монеты у Кощея, разрушая его цитадель. Вопросы охватывают все темы квеста. Удачи, Хранитель!
+            </div>
+            <button class="start-btn" onclick="startGame()">Начать битву</button>
+        </div>
+
+        <!-- Игровой процесс -->
+        <div id="play-area">
+            <div class="question-box">
+                <div class="question-cost" id="current-cost">500</div>
+                <div id="question-text">Текст вопроса...</div>
+            </div>
+            
+            <div class="answers-grid" id="answers-container">
+                <!-- Кнопки генерируются JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Финальное окно -->
+    <div id="win-modal">
+        <div class="win-content">
+            <div class="win-title">Победа!</div>
+            <div class="win-text">
+                Поздравляю, Хранитель! Кощей повержен!<br>
+                Финальное кодовое слово - <span style="color:#ffd700; font-weight:bold;">ЗНАНИЕ</span>
+            </div>
+            <button class="start-btn" style="font-size: 1.5rem; padding: 15px 30px;" onclick="location.reload()">Играть снова</button>
+        </div>
+    </div>
+
+    <script>
+        // ДАННЫЕ ИЗ ВАШИХ СКРИНШОТОВ (Строго по порядку)
+        const questions = [
+            {
+                cost: "500",
+                q: "В каком слове ударение падает на первый слог?",
+                answers: ["торты", "звонит", "щавель", "досуг"],
+                correct: 0 // индекс правильного ответа (торты)
+            },
+            {
+                cost: "500",
+                q: "Где нужна запятая в предложении: «Мы купили мандарины(1) конфеты(2) и орехи»?",
+                answers: ["Только на месте (1)", "Только на месте (2)", "На местах (1) и (2)", "Нигде не нужна"],
+                correct: 0
+            },
+            {
+                cost: "1'000",
+                q: "Что означает фразеологизм «бить баклуши»?",
+                answers: ["Бездельничать", "Усердно трудиться", "Громко праздновать", "Готовиться к бою"],
+                correct: 0
+            },
+            {
+                cost: "1'000",
+                q: "В каком предложении нужно поставить тире?",
+                answers: ["Новый год это любимый праздник.", "Новый год скоро.", "Праздник прошёл весело.", "Мы встретили Новый год."],
+                correct: 0
+            },
+            {
+                cost: "5'000",
+                q: "В каком слове допущена ошибка?",
+                answers: ["тераса", "иллюминация", "винегрет", "аплодисменты"],
+                correct: 0
+            },
+            {
+                cost: "5'000",
+                q: "К какому типу речи относится текст: «Иней — это твёрдые атмосферные осадки. Он состоит из мелких кристалликов льда. Иней покрывает ветви деревьев и траву, создавая сказочный вид.»?",
+                answers: ["Описание", "Повествование", "Рассуждение", "Художественный"],
+                correct: 0
+            },
+            {
+                cost: "50'000",
+                q: "В каком предложении запятая перед «И» НЕ нужна (знаки не расставлены)?",
+                answers: ["Мы украсили ёлку и накрыли на стол.", "Снег падал на землю и ветер кружил его в танце.", "Гости разошлись и в доме стало тихо.", "Дед Мороз постучал в дверь и мы открыли ему."],
+                correct: 0
+            },
+            {
+                cost: "50'000",
+                q: "К какому стилю речи относится служебная записка с предложением перенести собрание?",
+                answers: ["Официально-деловой", "Разговорный", "Художественный", "Публицистический"],
+                correct: 0
+            },
+            {
+                cost: "250'000",
+                q: "Какое словосочетание содержит лишнее слово (плеоназм)?",
+                answers: ["главная суть", "морозный январь", "новогодний подарок", "яркий фейерверк"],
+                correct: 0
+            },
+            {
+                cost: "1'000'000",
+                q: "Какое предложение не содержит ни одной ошибки (орфографической, пунктуационной, речевой)?",
+                answers: [
+                    "Преувеличивать свои заслуги нехорошо, но и скрывать их не стоит.",
+                    "На кухню прибежала сестра и принесла весть о приезде гостей.",
+                    "Мы пошли в лес, и выбрали самую красивую ёлку.",
+                    "Папа подарил коллегам по работе керамические кружки, конфеты и большой торт."
+                ],
+                correct: 0
+            }
+        ];
+
+        let currentQIndex = 0;
+        let isLocked = false; // Блокировка нажатий во время анимации
+
+        // Генерация снега
+        function createSnow() {
+            const container = document.getElementById('snow-container');
+            for(let i=0; i<60; i++) {
+                const flake = document.createElement('div');
+                flake.classList.add('snowflake');
+                flake.innerHTML = '❄';
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                flake.style.opacity = Math.random();
+                flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+                container.appendChild(flake);
+            }
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('play-area').style.display = 'flex';
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQIndex >= questions.length) {
+                finishGame();
+                return;
+            }
+
+            const qData = questions[currentQIndex];
+            document.getElementById('current-cost').innerText = qData.cost;
+            document.getElementById('question-text').innerText = qData.q;
+            
+            const answersContainer = document.getElementById('answers-container');
+            answersContainer.innerHTML = '';
+
+            // Перемешиваем ответы для интереса, но запоминаем правильный
+            // Создаем массив объектов {text, isCorrect}
+            let answersObj = qData.answers.map((ans, index) => ({
+                text: ans,
+                isCorrect: index === qData.correct
+            }));
+
+            // Перемешиваем
+            answersObj.sort(() => Math.random() - 0.5);
+
+            answersObj.forEach(ans => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.innerText = ans.text;
+                btn.onclick = () => checkAnswer(btn, ans.isCorrect);
+                answersContainer.appendChild(btn);
+            });
+
+            isLocked = false;
+        }
+
+        function checkAnswer(btn, isCorrect) {
+            if (isLocked) return;
+            isLocked = true;
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                setTimeout(() => {
+                    currentQIndex++;
+                    showQuestion();
+                }, 1000);
+            } else {
+                btn.classList.add('wrong');
+                // Подсветить правильный
+                const buttons = document.querySelectorAll('.answer-btn');
+                buttons.forEach(b => {
+                    // В реальном Millionaire мы бы знали текст правильного, 
+                    // но тут проще найти кнопку с правильным текстом из данных
+                    // Но так как мы перемешали, давайте просто покажем alert или рестарт
+                    // Для простоты: просто трясем и даем попробовать снова (или game over)
+                    // Сделаем мягче: просто трясем неправильный, через секунду сброс
+                    setTimeout(() => {
+                        btn.classList.remove('wrong');
+                        isLocked = false;
+                    }, 1000);
+                });
+            }
+        }
+
+        function finishGame() {
+            document.getElementById('play-area').style.display = 'none';
+            document.getElementById('win-modal').style.display = 'flex';
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#ff0', '#f00', '#0f0', '#00f', '#f0f'];
+            for(let i=0; i<200; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.zIndex = '101';
+                conf.style.transition = 'top 4s ease-in, transform 4s linear';
+                document.body.appendChild(conf);
+                setTimeout(() => {
+                    conf.style.top = '110vh';
+                    conf.style.transform = `rotate(${Math.random()*720}deg)`;
+                }, 100);
+            }
+        }
+
+        createSnow();
+    </script>
+</body>
+</html>
